@@ -135,7 +135,7 @@ def figure(res: Path, ci: dict, probe: pd.DataFrame) -> None:
              fontsize=6.5, color="dimgray")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     for ext in ("png", "pdf"):
-        fig.savefig(res / f"fig_exp3.{ext}", dpi=200)
+        fig.savefig(res / f"fig_exp3.{ext}", dpi=300)
     plt.close(fig)
 
 
