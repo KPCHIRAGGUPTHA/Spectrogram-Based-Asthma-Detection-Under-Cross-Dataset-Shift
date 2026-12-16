@@ -4,6 +4,8 @@
   fig2_harmonization    one asthma patient's recording in the three filter modes, before and after
                         band-landmark harmonization (fitted on Bell images of OTHER patients)
   fig4_directions       balanced accuracy per train/test filter-mode pair, none vs band-landmark (late fusion)
+  fig7_threshold        recording-score distributions (band-landmark, late fusion) with the fixed 0.5 and the
+                        source-fixed Youden threshold (Exp. 1 and 2)
   (fig3 is results/exp1/fig_exp1_bacc from exp1_report.py, fig5 is results/exp2/fig_exp2 from
    exp2_report.py, fig6 is results/exp3/fig_exp3 from exp3_report.py; all copied here)
 
@@ -83,7 +85,9 @@ def fig2_harmonization(patient="KAUH_P001"):
     h = Harmonizer("band_landmark").fit(ref)
     sel = idx[(idx["patient_id"] == patient) & (idx["seg_idx"] == 0)]
     diag = sel["diagnosis"].iloc[0]
-    fig, axes = plt.subplots(2, 3, figsize=(10, 4.6), sharex=True, sharey=True)
+    fig = plt.figure(figsize=(10, 7.8))
+    gs = fig.add_gridspec(3, 3, height_ratios=[1, 1, 1.05], hspace=0.5, wspace=0.12)
+    axes = np.array([[fig.add_subplot(gs[i, j]) for j in range(3)] for i in range(2)])
     raw_rng, h_rng = (-130, -30), (-20, 120)
     for j, mode in enumerate(("bell", "diaphragm", "extended")):
         r = sel[sel["filter_mode"] == mode].index[0]
@@ -96,6 +100,10 @@ def fig2_harmonization(patient="KAUH_P001"):
                 cb = fig.colorbar(im, ax=axes[i, :].tolist(), fraction=0.025, pad=0.01)
                 cb.set_label("dB" if i == 0 else "standard scale", fontsize=8)
                 cb.ax.tick_params(labelsize=7)
+            if j > 0:
+                axes[i, j].set_yticklabels([])
+            if i == 0:
+                axes[i, j].set_xticklabels([])
         axes[0, j].set_title(MODE_NAMES[mode], fontsize=9)
     for i, lab in enumerate(("(a) Raw log-mel", "(b) Band-landmark")):
         axes[i, 0].set_ylabel(f"{lab}\nmel band", fontsize=8)
@@ -103,8 +111,36 @@ def fig2_harmonization(patient="KAUH_P001"):
         ax.set_xlabel("time (s)", fontsize=8)
     for ax in axes.ravel():
         ax.tick_params(labelsize=7)
+
+    # (c)/(d) mean band profile of every filter mode: harmonizer fitted on the Bell images of the
+    # odd-numbered subjects, profiles of the even-numbered subjects (disjoint, so nothing is self-fitted).
+    # The time-MEAN is plotted because it is not one of the landmarks (the median is, so it would coincide trivially).
+    num = idx["patient_id"].str.extract(r"(\d+)$")[0].astype(int)
+    fit_ref = [x for x, (_, r), n in zip(imgs, idx.iterrows(), num) if r["filter_mode"] == "bell" and n % 2 == 1]
+    hp = Harmonizer("band_landmark").fit(fit_ref)
+    sub = fig.add_gridspec(3, 2, height_ratios=[1, 1, 1.05], hspace=0.5, wspace=0.28)
+    ax_c, ax_d = fig.add_subplot(sub[2, 0]), fig.add_subplot(sub[2, 1])
+    colours = {"bell": "#1f4e79", "diaphragm": "#c0504d", "extended": "#e3a21a"}
+    band = np.arange(64)
+    for mode in ("bell", "diaphragm", "extended"):
+        rows = [k for k in range(len(idx)) if idx.at[k, "filter_mode"] == mode and num.iat[k] % 2 == 0]
+        raw = np.mean([imgs[k].mean(axis=1) for k in rows], axis=0)
+        har = np.mean([hp.transform(imgs[k]).mean(axis=1) for k in rows], axis=0)
+        label = MODE_NAMES[mode].split(" (")[0]
+        ax_c.plot(band, raw, color=colours[mode], lw=1.4, label=label)
+        ax_d.plot(band, har, color=colours[mode], lw=1.4, label=label)
+    ax_c.set_ylabel("time-mean level (dB)", fontsize=8)
+    ax_d.set_ylabel("time-mean level (standard scale)", fontsize=8)
+    ax_c.set_title("(c) Mean band profile, raw", fontsize=9)
+    ax_d.set_title("(d) Mean band profile, band-landmark", fontsize=9)
+    for ax in (ax_c, ax_d):
+        ax.set_xlabel("mel band", fontsize=8)
+        ax.set_xlim(0, 63)
+        ax.tick_params(labelsize=7)
+        ax.grid(alpha=0.3, lw=0.5)
+    ax_c.legend(fontsize=7, frameon=False)
     fig.suptitle(f"Same {diag} recording ({patient.replace('KAUH_', '')}) released in three filter modes",
-                 fontsize=9.5, y=1.0)
+                 fontsize=9.5, y=0.93)
     save(fig, "fig2_harmonization")
 
 
@@ -130,10 +166,58 @@ def fig4_directions():
     save(fig, "fig4_directions")
 
 
+def fig7_threshold():
+    """Recording scores (late fusion) on source and shifted test data, with the fixed 0.5 threshold and the
+    threshold fixed in advance on source out-of-fold predictions (src_youden, median over test batches)."""
+    import threshold_calibration as tc
+
+    def collect(exp, method, keep):
+        _, pred, batch, *_ = tc.setup(exp)
+        pools = tc.source_pools(exp, pred)
+        d = pred[(pred["method"] == method) & (pred["features"] == "late")]
+        thr, parts = [], []
+        for k, g in d.groupby(batch, sort=False):
+            key = dict(zip(batch, k))
+            if keep(key):
+                parts.append(g)
+                thr.append(tc.source_threshold(*pools(key), "youden"))
+        return pd.concat(parts), float(np.median(thr))
+
+    same = lambda k: k["train_mode"] == k["test_mode"]
+    other = lambda k: k["train_mode"] != k["test_mode"]
+    cross2 = lambda k: k["scenario"] in ("KtoV", "VtoK")
+    panels = [("(a) Exp. 1, same mode (source), band-landmark", *collect("exp1", "band_landmark", same), False),
+              ("(b) Exp. 1, other mode, no harmonization", *collect("exp1", "none", other), True),
+              ("(c) Exp. 1, other mode, band-landmark", *collect("exp1", "band_landmark", other), True),
+              ("(d) Exp. 2, KAUH \u2194 V2, band-landmark", *collect("exp2", "band_landmark", cross2), True)]
+    fig, axes = plt.subplots(2, 2, figsize=(8.2, 5.6), sharex=True)
+    bins = np.linspace(0, 1, 26)
+    for ax, (title, d, t, show_t) in zip(axes.ravel(), panels):
+        top = 0
+        for y, col, lab in ((0, "#7f7f7f", "normal"), (1, "#c00000", "asthma")):
+            v = d.loc[d["y"] == y, "prob"]
+            hgt, *_ = ax.hist(v, bins=bins, density=True, alpha=0.55, color=col, label=f"{lab} (n = {len(v):,})")
+            top = max(top, hgt.max())
+        ax.axvline(0.5, color="k", ls="--", lw=1, label="fixed 0.5")
+        if show_t:
+            ax.axvline(t, color="#1f4e79", lw=1.6, label=f"source-fixed ({t:.2f})")
+        ax.set_ylim(0, top * 1.55)
+        ax.set_title(title, fontsize=8.5)
+        ax.tick_params(labelsize=7)
+        ax.legend(fontsize=6.5, frameon=False, loc="upper right")
+    for ax in axes[1]:
+        ax.set_xlabel("recording asthma probability", fontsize=8)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("density", fontsize=8)
+    fig.tight_layout()
+    save(fig, "fig7_threshold")
+
+
 def main() -> int:
     fig1_pipeline()
     fig2_harmonization()
     fig4_directions()
+    fig7_threshold()
     for ext in ("png", "pdf"):
         shutil.copy(PROJECT / f"results/exp1/fig_exp1_bacc.{ext}", OUT / f"fig3_exp1_bacc.{ext}")
         shutil.copy(PROJECT / f"results/exp2/fig_exp2.{ext}", OUT / f"fig5_exp2.{ext}")
