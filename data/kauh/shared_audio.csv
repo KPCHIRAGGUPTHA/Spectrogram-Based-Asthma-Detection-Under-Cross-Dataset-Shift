@@ -1,0 +1,5 @@
+rec_a,rec_b,shared_fraction,same_patient,diag_a,diag_b,dur_a,dur_b
+KAUH_BP009,KAUH_DP009,1.0,True,asthma,asthma,15.344,15.344
+KAUH_EP076,KAUH_EP077,1.0,False,normal,asthma,14.576,14.576
+KAUH_BP100,KAUH_BP101,1.0,False,normal,asthma,13.552,13.552
+KAUH_DP100,KAUH_DP101,1.0,False,normal,asthma,13.552,13.552

@@ -1,0 +1,15 @@
+scenario,method,features,acc,precision,recall,specificity,f1,bacc,auc
+KtoS,none,late,49.7,48.0,62.3,38.2,54.2,50.3,48.9
+KtoS,zscore,late,49.1,48.3,90.6,11.2,63.0,50.9,50.6
+KtoS,minmax,late,49.7,48.6,93.8,9.5,64.0,51.6,50.9
+KtoS,landmark,late,49.7,48.2,72.4,29.0,57.9,50.7,51.0
+KtoS,band_mean,late,49.4,43.2,19.2,76.9,26.6,48.1,48.2
+KtoS,spectrum_correction,late,52.4,50.2,30.5,72.3,38.0,51.4,55.1
+KtoS,band_landmark,late,49.5,46.1,33.9,63.7,39.1,48.8,48.1
+StoK,none,late,48.7,47.8,69.5,29.4,56.7,49.4,50.4
+StoK,zscore,late,54.3,52.7,51.6,56.9,52.1,54.2,57.1
+StoK,minmax,late,49.2,48.1,68.4,31.4,56.5,49.9,55.7
+StoK,landmark,late,48.2,47.4,66.3,31.4,55.3,48.8,51.5
+StoK,band_mean,late,45.2,45.8,73.7,18.6,56.5,46.2,49.6
+StoK,spectrum_correction,late,52.3,50.7,36.8,66.7,42.7,51.8,51.1
+StoK,band_landmark,late,45.7,46.3,80.0,13.7,58.7,46.9,43.9

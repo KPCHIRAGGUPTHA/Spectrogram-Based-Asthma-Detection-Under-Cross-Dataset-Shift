@@ -1,0 +1,37 @@
+{
+  "none": {
+    "fit_s": 0.0,
+    "harmonize_s_per_img": 0.0,
+    "n_fitted_values": 0
+  },
+  "zscore": {
+    "fit_s": 0.0,
+    "harmonize_s_per_img": 0.0,
+    "n_fitted_values": 0
+  },
+  "minmax": {
+    "fit_s": 0.0,
+    "harmonize_s_per_img": 0.0,
+    "n_fitted_values": 0
+  },
+  "landmark": {
+    "fit_s": 1.2933232352939632,
+    "harmonize_s_per_img": 0.0011206597779168644,
+    "n_fitted_values": 11
+  },
+  "band_mean": {
+    "fit_s": 0.10286784117648923,
+    "harmonize_s_per_img": 0.00018432081766007482,
+    "n_fitted_values": 64
+  },
+  "band_landmark": {
+    "fit_s": 1.8707424647056863,
+    "harmonize_s_per_img": 0.002802930953558486,
+    "n_fitted_values": 384
+  },
+  "spectrum_correction": {
+    "fit_s": 0.5941132647058112,
+    "harmonize_s_per_img": 9.064793809277379e-05,
+    "n_fitted_values": 64
+  }
+}

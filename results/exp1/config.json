@@ -1,0 +1,21 @@
+{
+  "store": "features/kauh_logmel",
+  "methods": [
+    "none",
+    "zscore",
+    "minmax",
+    "landmark",
+    "band_mean",
+    "band_landmark",
+    "spectrum_correction"
+  ],
+  "repeats": 5,
+  "folds": 5,
+  "seed": 2026,
+  "out": "results\\exp1",
+  "classifier": "StandardScaler + LogisticRegression(C=0.1, class_weight=balanced)",
+  "decision": "mean segment probability per recording >= 0.5",
+  "n_patients": 67,
+  "n_asthma": 32,
+  "minutes": 74.44500000166666
+}

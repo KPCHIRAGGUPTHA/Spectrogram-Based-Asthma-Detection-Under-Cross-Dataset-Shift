@@ -1,0 +1,17 @@
+{
+  "kauh_store": "features/kauh_logmel",
+  "spr_store": "features/spr_logmel",
+  "methods": [
+    "none",
+    "zscore",
+    "minmax",
+    "landmark",
+    "band_mean",
+    "band_landmark",
+    "spectrum_correction"
+  ],
+  "s_repeats": 2,
+  "seed": 2026,
+  "out": "results/exp3",
+  "minutes": 100.0177125
+}
